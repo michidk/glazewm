@@ -7,15 +7,15 @@ use wm_common::{
 use wm_platform::NativeWindowWindowsExt;
 #[cfg(target_os = "macos")]
 use wm_platform::{
-  macos_update_border_position, MouseButton, NativeWindowExtMacOs,
-  RectDelta,
+  macos_update_border_position, LengthValue, MouseButton,
+  NativeWindowExtMacOs, RectDelta,
 };
-use wm_platform::{LengthValue, NativeWindow, Rect};
+use wm_platform::{NativeWindow, Rect};
 
 use crate::{
   commands::{
     container::{flatten_split_container, move_container_within_tree},
-    window::{set_window_size, update_window_state},
+    window::{set_tiling_window_size_from_drag, update_window_state},
   },
   events::handle_window_moved_or_resized_end,
   models::{Monitor, NonTilingWindow, WindowContainer},
@@ -598,11 +598,12 @@ fn update_drag_state(
   };
 
   // Resize tiling siblings live instead of only on release.
-  if !is_move && window.state() == WindowState::Tiling {
-    set_window_size(
-      window.clone(),
-      Some(LengthValue::from_px(frame_position.width())),
-      Some(LengthValue::from_px(frame_position.height())),
+  if let (false, WindowContainer::TilingWindow(window)) = (is_move, window)
+  {
+    set_tiling_window_size_from_drag(
+      window,
+      &active_drag.initial_position,
+      frame_position,
       state,
     )?;
   }
